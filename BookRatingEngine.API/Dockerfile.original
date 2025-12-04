@@ -1,0 +1,33 @@
+# Build stage
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+# Copy solution file
+COPY ["BookRatingEngine.API.sln", "."]
+
+# Copy individual project files
+COPY ["BookRatingEngine.API/BookRatingEngine.API.csproj", "BookRatingEngine.API/"]
+COPY ["BookRatingEngine.Domain/BookRatingEngine.Domain.csproj", "BookRatingEngine.Domain/"]
+COPY ["BookRatingEngine.Application/BookRatingEngine.Application.csproj", "BookRatingEngine.Application/"]
+COPY ["BookRatingEngine.Infrastructure/BookRatingEngine.Infrastructure.csproj", "BookRatingEngine.Infrastructure/"]
+
+# Restore NuGet packages
+RUN dotnet restore "BookRatingEngine.API.sln"
+
+# Copy remaining source code
+COPY . .
+
+# Build the API project
+WORKDIR "/src/BookRatingEngine.API"
+RUN dotnet build "BookRatingEngine.API.csproj" -c Release -o /app/build
+
+# Publish stage
+FROM build AS publish
+RUN dotnet publish "BookRatingEngine.API.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+# Runtime stage
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+WORKDIR /app
+EXPOSE 80
+COPY --from=publish /app/publish .
+ENTRYPOINT ["dotnet", "BookRatingEngine.API.dll"]

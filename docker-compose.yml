@@ -1,0 +1,27 @@
+services:
+  bookratingengine.api:
+    image: ${DOCKER_REGISTRY-}bookratingengineapi
+    container_name: bookratingengine.api
+    build:
+      context: .
+      dockerfile: BookRatingEngine.API/Dockerfile
+    ports:
+      - "5000:5000" 
+      - "5001:5001" 
+    depends_on:
+      - bookratingengine.database
+
+  bookratingengine.database:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: bookratingengine.database
+    environment:
+      SA_PASSWORD: "VladanAlea123"
+      ACCEPT_EULA: "Y"
+    volumes:
+      - sqlserverdata:/var/opt/mssql
+    ports:
+      - "1433:1433"
+
+    
+volumes:
+  sqlserverdata:
